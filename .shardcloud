@@ -1,0 +1,6 @@
+DISPLAY_NAME=Bot Avelu
+DESCRIPTION=Bot de WhatsApp da Avelu: avisos dos pedidos, sem pagina, so pelo banco
+MAIN=src/index.js
+MEMORY=256
+VERSION=recommended
+CUSTOM_COMMAND=exec node --max-semi-space-size=2 --max-old-space-size=96 src/index.js

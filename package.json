@@ -1,0 +1,20 @@
+{
+  "name": "bot-avelu",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bot de WhatsApp da Avelu: envia os avisos dos pedidos. Sem página, conversa só pelo banco. by: efcsys",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "baileys": "7.2.4",
+    "pg": "8.23.1",
+    "qrcode": "1.5.4"
+  }
+}
