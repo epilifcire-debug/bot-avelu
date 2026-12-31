@@ -21,7 +21,7 @@ export function criarBot() {
   const estado = { estado: 'iniciando', qr: null, qrSvg: null, numero: null, erro: null, desde: Date.now(), recebidas: 0, enviadas: 0 };
   const memoria = criarMemoria();
   const jids = new Map();
-  let sock = null, tentativa = 0, qrs = 0, parando = false, filaRodando = false, timerFila = null, timerFaxina = null, timerPedidos = null, cacheCfg = null;
+  let sock = null, tentativa = 0, qrs = 0, parando = false, filaRodando = false, timerFila = null, timerFaxina = null, timerPedidos = null, timerSinal = null, cacheCfg = null;
 
   const gravarEstado = (e) => q('UPDATE wa_estado SET estado=$1, numero=$2, qr=$3, envio_ligado=$4, atualizado_em=now() WHERE id=1', [e, estado.numero, estado.qrSvg, config.envioLigado]).catch(() => {});
   const mudar = (e, extra = {}) => { Object.assign(estado, { estado: e }, extra); gravarEstado(e); };
@@ -221,6 +221,8 @@ export function criarBot() {
       await conectar();
       timerFaxina = setInterval(() => { memoria.limpar(); faxina().catch(() => {}); }, 6 * 3600_000);
       timerFaxina.unref();
+      // sinal de vida: o app só confia no QR e no "Conectado" se isto estiver recente
+      timerSinal = setInterval(() => gravarEstado(estado.estado), 30_000);
       timerPedidos = setInterval(() => atenderPedidoQr().catch((e) => log.warn(`Pedido de QR: ${e.message}`)), 5000);
     },
     novoQr,
@@ -236,7 +238,7 @@ export function criarBot() {
     memoriaContatos: () => memoria.tamanho(),
     parar() {
       parando = true;
-      clearTimeout(timerFila); clearInterval(timerFaxina); clearInterval(timerPedidos);
+      clearTimeout(timerFila); clearInterval(timerFaxina); clearInterval(timerPedidos); clearInterval(timerSinal);
       sock?.end(undefined);
     },
   };

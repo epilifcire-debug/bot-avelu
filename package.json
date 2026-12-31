@@ -1,6 +1,6 @@
 {
   "name": "bot-avelu",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Bot de WhatsApp da Avelu: envia os avisos dos pedidos. Sem página, conversa só pelo banco. by: efcsys",

@@ -27,6 +27,9 @@ async function sair(sinal) {
 process.on('SIGTERM', () => sair('SIGTERM'));
 process.on('SIGINT', () => sair('SIGINT'));
 process.on('unhandledRejection', (e) => log.error(`Promessa sem tratamento: ${e?.message || e}`));
+// Deixa rastro no registro de qualquer queda, para não parar calado.
+process.on('uncaughtException', (e) => { log.error(`Erro fatal: ${e?.stack || e}`); process.exit(1); });
+process.on('exit', (codigo) => { if (codigo !== 0) log.error(`Processo saiu com código ${codigo}`); });
 
 try {
   await garantirTabelas();

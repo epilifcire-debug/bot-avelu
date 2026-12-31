@@ -46,3 +46,17 @@ test('fila: enfileira, não duplica pela chave, reserva sem pegar duas vezes e t
   await fila.marcarEnviado(cod.id);
   assert.equal((await q("SELECT count(*)::int n FROM saida WHERE texto ~ '123456|654321'")).rows[0].n, 0);
 });
+
+test('banco derruba as conexões: o bot refaz a trava e segue vivo', { skip: !url }, async () => {
+  const { pegarTrava } = await import('../src/trava.js');
+  const minha = "SELECT pid FROM pg_locks WHERE locktype='advisory' AND granted AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname=current_database())";
+  const trava = await pegarTrava();
+  try {
+    const antes = (await q(minha)).rows.map((x) => x.pid);
+    assert.equal(antes.length, 1);
+    await q('SELECT pg_terminate_backend($1)', [antes[0]]);
+    let depois = [];
+    for (let i = 0; i < 50 && !depois.some((p) => p !== antes[0]); i++) { await new Promise((ok) => setTimeout(ok, 100)); depois = (await q(minha)).rows.map((x) => x.pid); }
+    assert.equal(depois.length, 1); assert.notEqual(depois[0], antes[0]);
+  } finally { await trava.end(); }
+});
