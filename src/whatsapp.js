@@ -1,5 +1,4 @@
 import makeWASocket, { Browsers, DisconnectReason, fetchLatestBaileysVersion, isJidBroadcast, isJidGroup, isJidNewsletter, isJidStatusBroadcast, jidNormalizedUser } from 'baileys';
-import QRCode from 'qrcode';
 import { config } from './config.js';
 import { q } from './db.js';
 import { limparSessao, usePgAuthState } from './auth-state.js';
@@ -16,6 +15,17 @@ const ignorarJid = (jid) => isJidGroup(jid) || isJidBroadcast(jid) || isJidStatu
 const textoDa = (m) => m?.conversation || m?.extendedTextMessage?.text || m?.ephemeralMessage?.message?.extendedTextMessage?.text
   || m?.ephemeralMessage?.message?.conversation || m?.buttonsResponseMessage?.selectedDisplayText
   || m?.listResponseMessage?.title || m?.imageMessage?.caption || m?.videoMessage?.caption || '';
+
+// Conta que o WhatsApp já trata por LID recusa o envio pelo número com "bad-request": tenta de novo pelo LID.
+export async function enviarOuLid(sock, jid, conteudo) {
+  try { return await sock.sendMessage(jid, conteudo); } catch (e) {
+    if (!/bad-request/i.test(e.message)) throw e;
+    const lid = await Promise.resolve(sock.signalRepository?.lidMapping?.getLIDForPN?.(jid)).catch(() => null);
+    if (!lid) throw e;
+    log.info('Envio pelo número recusado; tentando pelo LID');
+    return sock.sendMessage(lid, conteudo);
+  }
+}
 
 export function criarBot() {
   const estado = { estado: 'iniciando', qr: null, qrSvg: null, numero: null, erro: null, desde: Date.now(), recebidas: 0, enviadas: 0 };
@@ -79,6 +89,7 @@ export function criarBot() {
         atual.end(undefined);
         return;
       }
+      const { default: QRCode } = await import('qrcode'); // só carrega na hora de parear
       const qrSvg = await QRCode.toString(qr, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
       mudar('aguardando_qr', { qr, qrSvg });
     }
@@ -151,7 +162,7 @@ export function criarBot() {
     await atual.sendPresenceUpdate('composing', jid).catch(() => {});
     await dorme(tempoDigitando(texto));
     await atual.sendPresenceUpdate('paused', jid).catch(() => {});
-    await atual.sendMessage(jid, { text: texto });
+    await enviarOuLid(atual, jid, { text: texto });
     estado.enviadas += 1;
   }
 
